@@ -1,0 +1,75 @@
+// Copy a row to add an ingredient. Give it a unique id and keep existing ids stable.
+// The name is used until translated. Use copies: 0 to disable an ingredient.
+// Flavor strengths: 0–10. Copies: 0–100. Edit values here or export from Settings.
+const ingredients = [
+  { id: "pear", name: "Pear", icon: "🍐", copies: 2, sweet: 3, sour: 1, salty: 0, bitter: 0, umami: 0 },
+  { id: "tomato", name: "Tomato", icon: "🍅", copies: 2, sweet: 1, sour: 3, salty: 0, bitter: 0, umami: 2 },
+  { id: "kale", name: "Kale", icon: "🥬", copies: 2, sweet: 0, sour: 0, salty: 0, bitter: 3, umami: 1 },
+  { id: "mushroom", name: "Mushroom", icon: "🍄", copies: 2, sweet: 0, sour: 0, salty: 0, bitter: 1, umami: 4 },
+  { id: "pumpkin", name: "Pumpkin", icon: "🎃", copies: 2, sweet: 3, sour: 0, salty: 0, bitter: 0, umami: 1 },
+  { id: "lemon", name: "Lemon", icon: "🍋", copies: 2, sweet: 0, sour: 5, salty: 0, bitter: 1, umami: 0 },
+  { id: "carrot", name: "Carrot", icon: "🥕", copies: 2, sweet: 2, sour: 0, salty: 0, bitter: 1, umami: 0 },
+  { id: "beef", name: "Beef", icon: "🥩", copies: 2, sweet: 0, sour: 0, salty: 1, bitter: 0, umami: 4 },
+  { id: "onion", name: "Onion", icon: "🧅", copies: 2, sweet: 1, sour: 0, salty: 0, bitter: 1, umami: 1 },
+  { id: "cheese", name: "Cheese", icon: "🧀", copies: 2, sweet: 0, sour: 1, salty: 3, bitter: 0, umami: 3 },
+  { id: "apple", name: "Apple", icon: "🍎", copies: 2, sweet: 3, sour: 2, salty: 0, bitter: 0, umami: 0 },
+  { id: "broccoli", name: "Broccoli", icon: "🥦", copies: 2, sweet: 0, sour: 0, salty: 0, bitter: 2, umami: 2 },
+  { id: "potato", name: "Potato", icon: "🥔", copies: 2, sweet: 1, sour: 0, salty: 0, bitter: 0, umami: 1 },
+  { id: "shrimp", name: "Shrimp", icon: "🍤", copies: 2, sweet: 1, sour: 1, salty: 0, bitter: 0, umami: 3 },
+  { id: "dark_chocolate", name: "Dark chocolate", icon: "🍫", copies: 2, sweet: 2, sour: 0, salty: 0, bitter: 4, umami: 0 },
+  { id: "strawberry", name: "Strawberry", icon: "🍓", copies: 2, sweet: 3, sour: 2, salty: 0, bitter: 0, umami: 0 },
+  { id: "coffee_beans", name: "Coffee beans", icon: "🫘", copies: 2, sweet: 0, sour: 1, salty: 0, bitter: 5, umami: 0 },
+  { id: "salmon", name: "Salmon", icon: "🐟", copies: 2, sweet: 0, sour: 0, salty: 1, bitter: 0, umami: 4 },
+  { id: "cucumber", name: "Cucumber", icon: "🥒", copies: 2, sweet: 1, sour: 0, salty: 0, bitter: 1, umami: 0 },
+  { id: "bacon", name: "Bacon", icon: "🥓", copies: 2, sweet: 0, sour: 0, salty: 4, bitter: 0, umami: 2 },
+  { id: "pineapple", name: "Pineapple", icon: "🍍", copies: 2, sweet: 3, sour: 3, salty: 0, bitter: 0, umami: 0 },
+  { id: "honey", name: "Honey", icon: "🍯", copies: 2, sweet: 5, sour: 0, salty: 0, bitter: 0, umami: 0 },
+  { id: "garlic", name: "Garlic", icon: "🧄", copies: 2, sweet: 0, sour: 0, salty: 0, bitter: 2, umami: 3 },
+  { id: "cabbage", name: "Cabbage", icon: "🥬", copies: 2, sweet: 2, sour: 0, salty: 0, bitter: 1, umami: 1 },
+  { id: "octopus", name: "Octopus", icon: "🐙", copies: 2, sweet: 1, sour: 0, salty: 2, bitter: 0, umami: 3 },
+  { id: "matcha", name: "Matcha", icon: "🍵", copies: 2, sweet: 0, sour: 0, salty: 0, bitter: 4, umami: 1 },
+  { id: "kiwi", name: "Kiwi", icon: "🥝", copies: 2, sweet: 2, sour: 4, salty: 0, bitter: 0, umami: 0 },
+  { id: "peanut", name: "Salted peanuts", icon: "🥜", copies: 2, sweet: 1, sour: 0, salty: 3, bitter: 0, umami: 1 },
+  { id: "egg", name: "Egg", icon: "🥚", copies: 2, sweet: 0, sour: 0, salty: 0, bitter: 0, umami: 2 },
+  { id: "corn", name: "Sweet corn", icon: "🌽", copies: 2, sweet: 2, sour: 0, salty: 0, bitter: 0, umami: 2 },
+  { id: "salt", name: "Salt", icon: "🧂", copies: 2, sweet: 0, sour: 0, salty: 5, bitter: 0, umami: 0 },
+  { id: "peach", name: "Peach", icon: "🍑", copies: 2, sweet: 4, sour: 2, salty: 0, bitter: 0, umami: 0 },
+  { id: "orange", name: "Orange", icon: "🍊", copies: 2, sweet: 2, sour: 2, salty: 0, bitter: 1, umami: 0 },
+  { id: "banana", name: "Banana", icon: "🍌", copies: 2, sweet: 4, sour: 0, salty: 0, bitter: 0, umami: 0 },
+  { id: "mango", name: "Mango", icon: "🥭", copies: 2, sweet: 4, sour: 1, salty: 0, bitter: 0, umami: 0 },
+  { id: "eggplant", name: "Eggplant", icon: "🍆", copies: 2, sweet: 0, sour: 0, salty: 0, bitter: 2, umami: 1 },
+  { id: "grapes", name: "Grapes", icon: "🍇", copies: 2, sweet: 2, sour: 3, salty: 0, bitter: 0, umami: 0 },
+  { id: "coconut", name: "Coconut", icon: "🥥", copies: 2, sweet: 2, sour: 0, salty: 0, bitter: 0, umami: 1 },
+  { id: "sausage", name: "Smoked sausage", icon: "🌭", copies: 2, sweet: 0, sour: 0, salty: 3, bitter: 1, umami: 2 },
+  { id: "yogurt", name: "Plain yogurt", icon: "🥛", copies: 2, sweet: 1, sour: 3, salty: 0, bitter: 0, umami: 1 },
+  { id: "taro", name: "Taro", icon: "🥔", copies: 2, sweet: 2, sour: 0, salty: 0, bitter: 0, umami: 0 },
+  { id: "spring_onion", name: "Spring onion", icon: "🌱", copies: 2, sweet: 1, sour: 0, salty: 0, bitter: 1, umami: 2 },
+  { id: "spinach", name: "Spinach", icon: "🥬", copies: 2, sweet: 0, sour: 0, salty: 0, bitter: 3, umami: 2 },
+  { id: "bell_pepper", name: "Bell pepper", icon: "🫑", copies: 2, sweet: 2, sour: 1, salty: 0, bitter: 1, umami: 0 },
+  { id: "sweet_potato", name: "Sweet potato", icon: "🍠", copies: 2, sweet: 4, sour: 0, salty: 0, bitter: 0, umami: 1 },
+  { id: "watermelon", name: "Watermelon", icon: "🍉", copies: 2, sweet: 3, sour: 0, salty: 0, bitter: 0, umami: 0 },
+  { id: "melon", name: "Melon", icon: "🍈", copies: 2, sweet: 5, sour: 0, salty: 0, bitter: 0, umami: 1 },
+  { id: "blueberries", name: "Blueberries", icon: "🫐", copies: 2, sweet: 2, sour: 3, salty: 0, bitter: 1, umami: 0 },
+  { id: "crab", name: "Crab", icon: "🦀", copies: 2, sweet: 2, sour: 0, salty: 1, bitter: 0, umami: 3 },
+  { id: "squid", name: "Squid", icon: "🦑", copies: 2, sweet: 1, sour: 0, salty: 0, bitter: 0, umami: 3 },
+  { id: "lobster", name: "Lobster", icon: "🦞", copies: 2, sweet: 2, sour: 0, salty: 0, bitter: 0, umami: 4 },
+  { id: "tuna", name: "Tuna", icon: "🐟", copies: 2, sweet: 0, sour: 0, salty: 0, bitter: 0, umami: 5 },
+  { id: "anchovy", name: "Anchovy", icon: "🐟", copies: 2, sweet: 0, sour: 0, salty: 5, bitter: 0, umami: 3 },
+];
+
+const balance = {
+  // Rows affect columns in this order: sweet, sour, salty, bitter, umami.
+  fx: [
+    [0,-1,0,-1,0],
+    [0,0,1,1,-1],
+    [0,0,0,-1,0],
+    [0,0,0,0,0],
+    [0,0,0,0,0],
+  ],
+  // Lead, secondary, variety, repeat penalty %, no lead.
+  score: [2,1,1,50,0],
+  // Intensity gap, main penalty %, sweetness, dessert penalty %.
+  requirements: [1,50,3,50],
+  // Starting hand, cards drawn per round.
+  deal: [17,5]
+};

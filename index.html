@@ -5,67 +5,460 @@
 @media(max-width:540px){.tray{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}}@media(max-height:550px){.heads{position:static}}
 
 #guide{padding:18px;line-height:1.65;max-height:92dvh}#guide h2{font-size:21px;margin-top:16px}#guide p{margin:10px 0}.progress{background:#e4e5db;height:4px;margin-top:8px}.progress div{height:100%;background:#427851}.demo{padding:12px;background:#f4f1e7;border-radius:14px}.pic{display:flex;align-items:center;justify-content:space-evenly;text-align:center;gap:3px;margin:8px 0 16px}.sample,.miniPlate{flex:1;font-size:13px}.sample span,.miniPlate div{display:grid;place-items:center;width:min(18vw,76px);aspect-ratio:1;border-radius:50%;margin:5px auto;background:#fffef9;box-shadow:0 3px 7px #453b231a,inset 0 0 0 5px #faf9f4;font-size:30px}.miniPlate div{font-size:clamp(13px,4vw,18px);box-shadow:0 3px 6px #453b2320}.gbar{display:grid;grid-template-columns:34px 1fr 22px;gap:7px;align-items:center;margin:7px 0}.gbar>div{background:#e5e2d6;border-radius:7px;overflow:hidden}.gbar>div div{height:12px}.experiment{width:100%;margin-top:6px;border-color:#809d76}.moves{margin-top:15px}.moves button{flex:1}body:has(dialog[open]){overflow:hidden}@media(max-width:370px){header h1{font-size:17px}header button{padding:4px}#guide{padding:12px}}
+header{flex-wrap:wrap}
+select{font:inherit;font-size:16px;color:inherit;background:#fffdf7;border:1px solid #dcded1;border-radius:10px;min-height:42px;padding:4px;max-width:100%}
+button,.bar,.sample,.miniPlate,.tag{overflow-wrap:anywhere;min-width:0}
+.gbar{grid-template-columns:5em 1fr 22px}
+@media(max-width:540px){
+  #guide>.row:first-child button{padding:4px}
+  #guide>.row:first-child select{padding:1px}
+  #actions{width:100%;justify-content:space-between;gap:3px}
+  #actions select{max-width:35%}
+  .filters button{font-size:12px;padding:2px 0}
+  .bar{font-size:11px}
+  .slot{font-size:12px}
+}
+#result{margin:auto;text-align:center;padding:clamp(16px,5vw,30px);max-height:90vh;max-height:90dvh;box-shadow:0 18px 60px #10271955}
+#result::backdrop{background:#102719b8}
+#result h2{font:700 24px Georgia,serif}
+#result .finalScore{font:700 clamp(46px,13vw,68px)/1.2 Georgia,serif;color:#254c38}
+#result .finalScore span{font:600 18px system-ui}
+#result .scores{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:18px 0}
+#result .scores div{background:#f2efe3;border-radius:12px;padding:10px 2px;overflow-wrap:anywhere}
+#result .scores b{display:block;font-size:19px}
+#result[open]{display:flex;flex-direction:column;width:min(94%,600px);padding:0;overflow:hidden}
+#result .recap{position:relative;overflow:auto;overscroll-behavior:contain;padding:16px;text-align:center}
+#result .exit{position:absolute;right:10px;top:10px;width:42px;font-size:20px}
+#result section{text-align:left;border-top:1px solid #dcded1;padding:10px 0}
+#result h3{margin:0 0 6px;color:#254c38}
+#result .recipe{padding:8px 10px;background:#f4f2e9;border-radius:10px;margin-bottom:5px}
+#result .recipe p{margin:3px 0}
+#result .recipe small{color:#9a4029}
+#result .moves{display:flex;gap:8px;margin:0;padding:12px;border-top:1px solid #dcded1}
+#result .shareStatus{overflow-wrap:anywhere;max-height:20vh;overflow:auto}
+#result .shareStatus:empty{display:none}
+#result .moves button{padding:8px 4px}
+.food.duplicate{filter:grayscale(.8);opacity:.6}
+.slot.duplicateHit{outline:2px solid #c65b15;background:#ffe1bf}
+@media(prefers-reduced-motion:no-preference){
+  .slot.duplicateHit{animation:nudge .32s ease-in-out}
+  @keyframes nudge{20%,60%{transform:translateX(-4px)}40%,80%{transform:translateX(4px)}}
+}
+#notice{position:fixed;bottom:100px;left:50%;transform:translateX(-50%);z-index:4;width:max-content;max-width:90%;border-radius:12px;padding:10px 16px;background:#78350f;color:white;pointer-events:none;text-align:center}
+#notice:empty{display:none}
+.delta{display:block;font-weight:700;font-size:12px;line-height:16px}
+.delta.up{color:#246339}
+.delta.down{color:#ac4120}
+.bars{align-items:start}
+.effects{display:flex;gap:4px;flex-wrap:wrap}
+.effect{background:#f2efe3;color:#374639;border-radius:6px;padding:3px 6px;font-size:12px}
+.fxDetails{border:none;padding:0;margin:4px 0;background:transparent;font-size:12px}
+.fxDetails summary{line-height:24px}
+.fxHint{display:block;margin:6px 0}
 </style>
-<header><h1>灵感乱炖：这也能吃？</h1><div><button onclick="lesson()">教程</button> <button onclick="clearDish()">清空</button> <button onclick="restart()">↻ 新局</button></div></header><nav id="nav"></nav><main id="app"></main><footer id="foot"></footer><dialog id="guide" aria-label="玩法图解"></dialog><dialog id="pop"></dialog><input hidden type=file id="file" accept=".json">
+<div id="notice" role="status"></div>
+<dialog id="result" aria-labelledby="resultTitle" aria-describedby="finalScore"></dialog>
+<header><h1 id="title"></h1><div class="flex" id="actions"></div></header><nav id="nav"></nav><main id="app"></main><footer id="foot"></footer><dialog id="guide"></dialog><dialog id="pop"></dialog><input hidden type=file id="file" accept=".json">
+<script src="translations.js"></script>
+<script src="game-data.js"></script>
 <script>
-const $=id=>document.getElementById(id),T=[...'甜酸咸苦鲜'],C=['#aa6c10','#658c35','#3979ae','#895ea6','#b94b36'],N=['前菜','主菜','甜点'],F='🍐梨 🍅番茄 🥬羽衣甘蓝 🍄蘑菇 🎃南瓜 🍋柠檬 🥕胡萝卜 🥩牛肉 🧅洋葱 🧀芝士 🍎苹果 🥦西兰花 🥔土豆 🍤虾仁 🍫黑巧克力 🍓草莓 🫘咖啡豆 🐟三文鱼 🥒黄瓜 🥓培根'.split(' '),D={food:'31000 13002 00031 00014 30001 05010 20010 00104 10011 01303 32000 00022 10001 11003 20040 32000 01050 00104 10010 00402'.split(' ').map(s=>[...s].map(Number)),fx:[[0,-1,0,-1,0],[0,0,1,1,-1],[0,0,0,-1,0],[0,0,0,0,0],[0,0,0,0,0]],score:[2,1,1,50,0],requirements:[1,50,3,50],copies:Array(20).fill(2),deal:[18,5]},copy=o=>JSON.parse(JSON.stringify(o)),sum=a=>a.reduce((a,b)=>a+b,0),fmt=x=>+x.toFixed(2),join=(a,f)=>a.map(f).join(''),btn=(s,fn,c='',off=false)=>'<button class="'+c+'" onclick="'+fn+'" '+(off?'disabled':'')+'>'+s+'</button>',tag=(i,s)=>'<span class="tag" style="color:'+C[i]+';background:'+C[i]+'16">'+s+'</span>',tags=v=>join(v,(n,i)=>n?tag(i,T[i]+n):'');
-let cfg=copy(D),page=0,sel=0,filter=-1,hand,deck,menu,past,draw,fresh,best,key,dirty;
-function check(o){for(let k in D){let a=o[k];if(!Array.isArray(a)||a.length!==D[k].length)return false;for(let [i,v] of a.entries()){if(['food','fx'].includes(k)){if(!Array.isArray(v)||v.length!==5||v.some((n,j)=>!Number.isInteger(n)||n>10||n<(k=='food'?0:-10)||(k=='fx'&&i==j&&n)))return false}else if(!Number.isInteger(v)||v<0||v>100)return false}}return true}
-function err(){let [a,b]=cfg.deal;return a<9||a+b<18||a+b*2<27?'发牌不足，需保证每轮可用满 9 张':sum(cfg.copies)<a+b*2?'牌库不足，请增加食材数量':''}
-try{let o=JSON.parse(localStorage.ft3);if(check(o))cfg=o}catch{}
+const $=id=>document.getElementById(id),C=['#aa6c10','#658c35','#3979ae','#895ea6','#b94b36'],copy=o=>JSON.parse(JSON.stringify(o)),sum=a=>a.reduce((a,b)=>a+b,0),fmt=x=>+x.toFixed(2),join=(a,f)=>a.map(f).join(''),btn=(s,fn,c='',off=false)=>'<button class="'+c+'" onclick="'+fn+'" '+(off?'disabled':'')+'>'+s+'</button>',tag=(i,s)=>'<span class="tag" style="color:'+C[i]+';background:'+C[i]+'16">'+s+'</span>',tags=v=>join(v,(n,i)=>n?tag(i,T[i]+' '+n):'');
+const flavorKeys=["sweet","sour","salty","bitter","umami"];
+const ingredientIds=ingredients.map(item=>item.id);
+if(new Set(ingredientIds).size!==ingredients.length)throw Error('Duplicate ingredient ID in game-data.js');
+const gameDefaults={
+  food:ingredients.map(item=>flavorKeys.map(key=>item[key])),
+  fx:balance.fx,score:balance.score,requirements:balance.requirements,
+  copies:ingredients.map(item=>item.copies),deal:balance.deal
+};
+// Original card order for old saves and the fixed tutorial examples.
+const originalIds=["pear","tomato","kale","mushroom","pumpkin","lemon","carrot","beef","onion","cheese","apple","broccoli","potato","shrimp","dark_chocolate","strawberry","coffee_beans","salmon","cucumber","bacon"];
+const icons=ingredients.map(item=>item.icon);
+let foodNames;
+const languages = Object.keys(translations);
+let language, T, N, F;
+function tr(key, values = {}) {
+  const phrase = translations[language][key] || translations.en[key];
+  return phrase.replace(/\{(\w+)\}/g, (_, name) => values[name]);
+}
+function picker() {
+  return '<select aria-label="Language / 语言" onchange="changeLanguage(this.value)">' +
+    join(languages, code => '<option value="' + code + '"' + (code === language ? ' selected' : '') +
+      '>' + translations[code].language + '</option>') + '</select>';
+}
+function localize(code) {
+  language = code;
+  document.documentElement.lang = code;
+  document.title = $('title').textContent = tr('title');
+  const list = key => translations.en[key].map((item,i) => (translations[code][key] || [])[i] || item);
+  T = list('tastes');
+  N = list('courses');
+  foodNames=ingredients.map(item=>translations[code]['food_'+item.id] || translations.en['food_'+item.id] || item.name);
+  F=foodNames.map((name,i)=>icons[i]+name);
+  $('actions').innerHTML = picker() + btn(tr('tutorial'),'lesson()') +
+    btn(tr('clear'),'clearDish()') + btn(tr('newGame'),'restart()');
+  guide.setAttribute('aria-label',tr('guide'));
+}
+function changeLanguage(code) {
+  try { localStorage.ftLanguage = code } catch {}
+  localize(code);
+  render();
+  if (guide.open) lesson(guideStep, guideExperiment);
+}
+function initialLanguage() {
+  try { if (languages.includes(localStorage.ftLanguage)) return localStorage.ftLanguage } catch {}
+  for (const locale of navigator.languages || [navigator.language]) {
+    const match = languages.find(code => code.toLowerCase() === locale.toLowerCase());
+    if (match) return match;
+    const base = locale.split('-')[0];
+    if (languages.includes(base)) return base;
+  }
+  return 'en';
+}
+let cfg=copy(gameDefaults),page=0,sel=0,filter=-1,hand,deck,menu,past,draw,fresh,best,key,dirty;
+function check(o){for(let k in gameDefaults){let a=o[k];if(!Array.isArray(a)||a.length!==gameDefaults[k].length)return false;for(let [i,v] of a.entries()){if(['food','fx'].includes(k)){if(!Array.isArray(v)||v.length!==5||v.some((n,j)=>!Number.isInteger(n)||n>10||n<(k=='food'?0:-10)||(k=='fx'&&i==j&&n)))return false}else if(!Number.isInteger(v)||v<0||v>100)return false}}return true}
+function err(){let [a,b]=cfg.deal;return a<9||a+b<18||a+b*2<27?tr('dealError'):sum(cfg.copies)<a+b*2?tr('deckError'):''}
+function readConfig(input){
+  if(!input.fx || !input.score || !Array.isArray(input.food))throw Error();
+  const ids=input.ingredientIds || originalIds;
+  if(!Array.isArray(ids) || ids.length!==input.food.length || new Set(ids).size!==ids.length)throw Error();
+  const data={};
+  for(const key of Object.keys(gameDefaults)){
+    if(key==='food'||key==='copies'){
+      data[key]=ingredientIds.map((id,i)=>{
+        const old=ids.indexOf(id);
+        return old<0 || !input[key]?copy(gameDefaults[key][i]):input[key][old];
+      });
+    }else data[key]=input[key]??copy(gameDefaults[key]);
+  }
+  if(!check(data))throw Error();
+  return data;
+}
+try{cfg=readConfig(JSON.parse(localStorage.ft3))}catch{}
 function start(){if(err()){page=2;render();return}key='best3'+JSON.stringify(cfg);best=0;try{best=+localStorage[key]||0}catch{}dirty=false;deck=cfg.copies.flatMap((n,i)=>Array(n).fill(i)).map((id,u)=>({id,u}));for(let i=deck.length-1;i;i--){let j=Math.floor(Math.random()*(i+1));[deck[i],deck[j]]=[deck[j],deck[i]]}hand=deck.splice(0,cfg.deal[0]);draw=cfg.deal[1];fresh=[];past=[];page=0;clearDish()}
 function clearDish(){menu=[[],[],[]];sel=0;filter=-1;render()}
-function restart(){if(!past||past.length===3||(!past.length&&!menu.flat().length)||confirm('放弃当前进度，重新发牌？'))start()}
+function restart(){if(!past||past.length===3||(!past.length&&!menu.flat().length)||confirm(tr('restartPrompt')))start()}
+function dishName(d) {
+  if (!d.cards.length) return tr('empty');
+  return d.l < 0 ? tr('noLead') : tr('lead',{taste:T[d.l]});
+}
+function missingLead(d){return d.ready && d.l<0}
+function hasWarning(d){return missingLead(d) || d.why.length>0}
+function warnings(d) {
+  const messages=d.why.map(([reason,percent]) => tr(reason)+' −'+percent+'%');
+  if(missingLead(d))messages.unshift('⚠ '+tr('leadWarning'));
+  return messages.join(' · ');
+}
 function calc(){let [lead,sub,bonus,repeat,none]=cfg.score,[gap,mp,min,dp]=cfg.requirements;
-let ds=menu.map(cards=>{let raw=T.map((_,i)=>sum(cards.map(c=>cfg.food[c.id][i]))),v=raw.map((n,i)=>n?Math.max(0,n+sum(raw.map((x,j)=>x?cfg.fx[j][i]:0))):0),m=Math.max(...v),l=m&&v.filter(x=>x===m).length===1?v.indexOf(m):-1,s=v.filter(x=>x&&x<m).length,base=cards.length?(l<0?none:lead)+sub*s:0;return {cards,raw,v,l,s,base,h:sum(v),ready:cards.length>=2,why:[],name:cards.length?(l<0?'无主味':T[l]+'味'):'待选'}});
-ds.forEach((d,i)=>{let p=d.base;function cut(t,n){p*=1-n/100;d.why.push(t+' −'+n+'%')}if(i&&d.l>=0&&ds[i-1].l===d.l)cut('主味重复',repeat);if(i===1&&d.ready&&ds[0].ready&&d.h<ds[0].h+gap)cut('强度不足',mp);if(i===2&&d.ready&&d.v[0]<min)cut('甜度不足',dp);d.p=fmt(p)});let b=new Set(ds.map(d=>d.l).filter(x=>x>=0)).size*bonus;return {ds,b,total:fmt(sum(ds.map(d=>d.p))+b),used:menu.flat().length,start:hand.length}}
-function pick(u){let c=hand.find(x=>x.u===u);if(c&&menu[sel].length<3&&!menu.flat().includes(c)){menu[sel].push(c);render()}}
+let ds=menu.map(cards=>{
+  const ready=cards.length>=2;
+  const raw=T.map((_,i)=>sum(cards.map(c=>cfg.food[c.id][i])));
+  const effects=[],v=raw.slice();
+  // Test every pair against the original totals, then clamp once after all effects.
+  if(ready)cfg.fx.forEach((row,from)=>row.forEach((amount,to)=>{
+    if(amount && raw[from] && raw[to]){
+      effects.push({from,to,amount});
+      v[to]+=amount;
+    }
+  }));
+  v.forEach((value,i)=>v[i]=Math.max(0,value));
+  const m=Math.max(...v),l=m&&v.filter(x=>x===m).length===1?v.indexOf(m):-1,s=v.filter(x=>x&&x<m).length,base=ready?(l<0?none:lead)+sub*s:0;return {cards,raw,v,l,s,base,h:sum(v),ready,effects,why:[]}});
+ds.forEach((d,i)=>{let p=d.base;function cut(t,n){p*=1-n/100;d.why.push([t,n])}if(i&&d.ready&&ds[i-1].ready&&d.l>=0&&ds[i-1].l===d.l)cut('repeat',repeat);if(i===1&&d.ready&&ds[0].ready&&d.h<ds[0].h+gap)cut('weak',mp);if(i===2&&d.ready&&d.v[0]<min)cut('notSweet',dp);d.p=fmt(p)});let b=new Set(ds.map(d=>d.l).filter((x,i)=>ds[i].ready&&x>=0)).size*bonus;return {ds,b,total:fmt(sum(ds.map(d=>d.p))+b),used:menu.flat().length,start:hand.length}}
+let noticeTimer;
+function ingredientSlot(card){
+  return menu[sel].findIndex(other=>other.id===card.id);
+}
+function clearNotice(){
+  clearTimeout(noticeTimer);
+  $('notice').textContent='';
+  document.querySelector('.duplicateHit')?.classList.remove('duplicateHit');
+}
+function pick(u){
+  const card=hand.find(x=>x.u===u);
+  if(!card || menu.flat().includes(card))return;
+  const existing=ingredientSlot(card);
+  if(existing>=0){
+    clearNotice();
+    const slot=document.querySelectorAll('.plates .chosen .slot')[existing];
+    if(slot){
+      void slot.offsetWidth; // Restart the animation on repeated taps.
+      slot.classList.add('duplicateHit');
+    }
+    $('notice').textContent=tr('duplicate');
+    noticeTimer=setTimeout(clearNotice,1600);
+    return;
+  }
+  if(menu[sel].length>=3)return;
+  menu[sel].push(card);
+  render();
+}
 function swap(i,j){[menu[i],menu[j]]=[menu[j],menu[i]];sel=j;render()}
+function signed(n){return n>0?'+'+n:'−'+Math.abs(n)}
+function flavorDelta(n){
+  if(!n)return '';
+  return '<span class="delta '+(n>0?'up':'down')+'">'+signed(n)+'</span>';
+}
+function flavorFeedback(d){
+  if(!d.cards.length)return '';
+  if(!d.ready)return '<small class="fxHint">'+tr('fxHint')+'</small>';
+  if(!d.effects.length)return '<small class="fxHint">'+tr('noFx')+'</small>';
+  const pairs=join(d.effects,({from,to,amount})=>
+    '<span class="effect">'+T[from]+' → '+T[to]+' '+signed(amount)+'</span>');
+  const list='<div class="effects">'+pairs+'</div>';
+  return d.effects.length>2?'<details class="fxDetails"><summary>'+tr('interactions')+' ('+d.effects.length+')</summary>'+list+'</details>':list;
+}
 function plate(d,i,e){let [g,,min]=cfg.requirements,goal=e.ds[0].h+g;
-return '<article class="'+(sel===i?'chosen':'')+'" onclick="if(!event.target.closest(\'button,summary,details\')&&sel!='+i+'){sel='+i+';render()}"><div class="row"><b>'+N[i]+' · '+d.name+'</b><small>'+d.s+' 种辅味 · 强度 '+d.h+'</small><b>'+d.p+' 分</b></div><div class="slots">'+join([0,1,2],j=>{let c=d.cards[j];return c?btn(F[c.id]+' <span class="tags">'+tags(cfg.food[c.id])+'</span> ×','menu['+i+'].splice('+j+',1);sel='+i+';render()','slot'):btn(j===2?'＋ 可选':'＋ 添加','sel='+i+';render()','slot empty')})+'</div><div class="bars">'+join(d.v,(v,j)=>'<div class="bar" style="color:'+C[j]+'">'+T[j]+' <b>'+v+'</b><div><i style="width:'+v/Math.max(5,...e.ds.flatMap(x=>x.v))*100+'%"></i></div></div>')+'</div><div class="cond '+(d.why.length?'bad':'')+'">'+(i===0?'自由搭配':i===1?(e.ds[0].ready?'主菜强度 '+d.h+' / 目标 ≥ '+goal:'主菜强度 ≥ 前菜 + '+g):'甜度 '+d.v[0]+' / 目标 ≥ '+min)+(d.why.length?' · '+d.why.join('，'):'')+'</div><div class="row">'+btn('结算明细','detail('+i+')')+'<div>'+(i?btn('← 交换','swap('+i+','+(i-1)+')'):'')+(i<2?btn('交换 →','swap('+i+','+(i+1)+')'):'')+'</div></div></article>'}
-function modal(s){$('pop').innerHTML=s+'<p>'+btn('返回','document.getElementById(\'pop\').close()')+'</p>';$('pop').showModal()}
-function detail(i){let d=calc().ds[i];modal('<h2>'+N[i]+' · '+d.p+' 分</h2><p>原始 '+tags(d.raw)+'</p>'+join(cfg.fx,(r,a)=>join(r,(n,b)=>n&&d.raw[a]&&d.raw[b]?'<p>'+T[a]+' → '+T[b]+' '+(n>0?'+':'')+n+'</p>':''))+'<p>最终 '+tags(d.v)+'</p>基础分 '+d.base+' · '+(d.why.join(' · ')||'无扣分'))}
-function report(e){return '<div class="row"><b>使用 '+e.used+' / '+e.start+' 张</b><b>'+e.total+' 分</b></div>'+join(e.ds,(d,i)=>'<hr style="border:0;border-top:1px solid #ddd"><div class="row"><b>'+N[i]+' · '+d.name+'</b>'+d.p+' 分</div><p>'+d.cards.map(c=>F[c.id]).join(' · ')+'</p>'+tags(d.v)+' 强度 '+d.h+'<p style="color:#ad5236">'+d.why.join(' · ')+'</p>')+'多样性 +'+e.b}
-function serve(){let e=calc();if(!e.ds.every(d=>d.ready))return;modal('<h2>确认第 '+(past.length+1)+' 轮菜单</h2>'+report(e)+'<p>上菜后锁定。'+(past.length<2?'下轮补 '+draw+' 张，共 '+(hand.length-e.used+draw)+' 张。':'本轮结束后结算总分。')+'</p>'+btn('确认上菜','commit()','primary'))}
-function commit(){let e=calc();if(!e.ds.every(d=>d.ready)||past.length===3)return;$('pop').close();past.push(copy(e));hand=hand.filter(c=>!menu.flat().includes(c));if(past.length<3){fresh=deck.splice(0,draw);hand.push(...fresh)}else if(!dirty){best=Math.max(best,total());try{localStorage[key]=best}catch{}}clearDish();scrollTo(0,0)}
+return '<article class="'+(sel===i?'chosen':'')+'" onclick="if(!event.target.closest(\'button,summary,details\')&&sel!='+i+'){sel='+i+';render()}"><div class="row"><b>'+N[i]+' · '+dishName(d)+'</b><small>'+tr('stats',{count:d.s,value:d.h})+'</small><b>'+d.p+' '+tr('pts')+'</b></div><div class="slots">'+join([0,1,2],j=>{let c=d.cards[j];return c?btn(F[c.id]+' <span class="tags">'+tags(cfg.food[c.id])+'</span> ×','menu['+i+'].splice('+j+',1);sel='+i+';render()','slot'):btn(j===2?tr('optional'):tr('add'),'sel='+i+';render()','slot empty')})+'</div><div class="bars">'+join(d.v,(v,j)=>'<div class="bar" style="color:'+C[j]+'">'+T[j]+' <b>'+v+'</b><div><i style="width:'+v/Math.max(5,...e.ds.flatMap(x=>x.v))*100+'%"></i></div>'+flavorDelta(v-d.raw[j])+'</div>')+'</div>'+flavorFeedback(d)+'<div class="cond '+(hasWarning(d)?'bad':'')+'">'+(i===0?tr('free'):i===1?(e.ds[0].ready?tr('mainGoal',{value:d.h,target:goal}):tr('mainGap',{gap:g})):tr('sweetGoal',{value:d.v[0],target:min}))+(hasWarning(d)?' · '+warnings(d):'')+'</div><div class="row">'+btn(tr('details'),'detail('+i+')')+'<div>'+(i?btn(tr('swapLeft'),'swap('+i+','+(i-1)+')'):'')+(i<2?btn(tr('swapRight'),'swap('+i+','+(i+1)+')'):'')+'</div></div></article>'}
+function modal(s){$('pop').innerHTML=s+'<p>'+btn(tr('back'),'document.getElementById(\'pop\').close()')+'</p>';$('pop').showModal()}
+function detail(i){let d=calc().ds[i];modal('<h2>'+N[i]+' · '+d.p+' '+tr('pts')+'</h2><p>'+tr('raw')+tags(d.raw)+'</p>'+flavorFeedback(d)+'<p>'+tr('final')+tags(d.v)+'</p>'+tr('base')+d.base+' · '+(warnings(d)||tr('noPenalty')))}
+function report(e){return '<div class="row"><b>'+tr('cardsUsed',{used:e.used,count:e.start})+'</b><b>'+e.total+' '+tr('pts')+'</b></div>'+join(e.ds,(d,i)=>'<hr style="border:0;border-top:1px solid #ddd"><div class="row"><b>'+N[i]+' · '+dishName(d)+'</b>'+d.p+' '+tr('pts')+'</div><p>'+d.cards.map(c=>F[c.id]).join(' · ')+'</p>'+tags(d.v)+tr('intensity')+d.h+'<p style="color:#ad5236">'+warnings(d)+'</p>')+tr('variety')+e.b}
+function serve(){let e=calc();if(!e.ds.every(d=>d.ready))return;modal('<h2>'+tr('confirmRound',{round:(past.length+1)})+'</h2>'+report(e)+'<p>'+tr('locked')+(past.length<2?tr('nextDraw',{draw,count:(hand.length-e.used+draw)}):tr('lastRound'))+'</p>'+btn(tr('serve'),'commit()','primary'))}
+function commit(){
+  const e=calc();
+  if(!e.ds.every(d=>d.ready)||past.length===3)return;
+  $('pop').close();
+  past.push(copy(e));
+  hand=hand.filter(c=>!menu.flat().includes(c));
+  const newBest=!dirty && past.length===3 && total()>best;
+  if(past.length<3){
+    fresh=deck.splice(0,draw);
+    hand.push(...fresh);
+  }else if(newBest){
+    best=total();
+    try{localStorage[key]=best}catch{}
+  }
+  clearDish();
+  scrollTo(0,0);
+  if(past.length===3)showResult(newBest);
+}
+// Public destination for both the link and the embedded QR (ReportLab, level Q).
+// Regenerate the matrix if the public address changes.
+const gameUrl='https://clufin.github.io/A-Stew-of-Ideas-html5/';
+const gameQr=[
+  '1111111000101110001100101111101111111',
+  '1000001001110111101001100100001000001',
+  '1011101011011110010001110000001011101',
+  '1011101001111010000010010110101011101',
+  '1011101011000100110101010111001011101',
+  '1000001011001101001100100110101000001',
+  '1111111010101010101010101010101111111',
+  '0000000001111001000011011010000000000',
+  '0100101011001010100000111111010110100',
+  '0111010010110010010111111000111111010',
+  '1011101011011110110011111110110100100',
+  '0101110010110100010001110010010001100',
+  '1001011001011000001011101001011100111',
+  '1111010110010001111001110011110010100',
+  '1101011101000010000010011001011111100',
+  '0000000010001111000010111011110110111',
+  '1110011110111100001100101001011101110',
+  '1001010111010100000011000111010011000',
+  '0101001010001010110101100011100000000',
+  '0010000110001001000011001010111100101',
+  '1000111001001111110111111000001000110',
+  '0111110011010111111000011011000011010',
+  '0110011101010100010000111111101000010',
+  '0110000001010101111101000100111101110',
+  '0010111000000010011001101101110110110',
+  '1100110111011010011110100110001001100',
+  '0011001010101100001001011101010010000',
+  '0011010110101110100011101011101111110',
+  '1101101000110100001011110000111110011',
+  '0000000011100010011100010010100011000',
+  '1111111000101001001001110111101011110',
+  '1000001001111001000101011010100010111',
+  '1011101011010111100110010010111111110',
+  '1011101001011000000101101111001100100',
+  '1011101001110011011101011000001100110',
+  '1000001010111110010111010011000100110',
+  '1111111000100001011011100001011001111'
+];
+function menuImage(){
+  const canvas=document.createElement('canvas');
+  canvas.width=1080;
+  canvas.height=1440;
+  const ctx=canvas.getContext('2d');
+  const green='#204933',cream='#fffaf0',gold='#ffdb93';
+  function box(x,y,w,h,color){
+    ctx.fillStyle=color;
+    ctx.fillRect(x,y,w,h);
+  }
+  function line(value,x,y,width,size,color,align='left',weight=600){
+    ctx.font=weight+' '+size+'px system-ui, sans-serif';
+    ctx.textAlign=align;
+    ctx.fillStyle=color;
+    ctx.fillText(value,x,y,width);
+  }
+  box(0,0,1080,1440,green);
+  line(tr('challenge'),540,98,992,64,gold,'center',800);
+  past.forEach((round,i)=>{
+    const y=146+i*335;
+    box(36,y,1008,314,cream);
+    box(36,y,1008,64,'#f3dfb7');
+    line(tr('round',{round:i+1}),540,y+46,940,36,green,'center');
+    round.ds.forEach((dish,j)=>{
+      const baseline=y+120+j*82;
+      if(j)box(66,baseline-54,948,2,'#e4ded0');
+      line(N[j],66,baseline,170,32,'#8b452c');
+      line(dish.cards.map(c=>F[c.id]).join(' + '),254,baseline,760,41,green,'left',500);
+    });
+  });
+  line(document.title,54,1255,665,40,cream);
+  line(tr('scan'),54,1336,665,44,gold);
+  // Four clear modules on each side keep the code readable after resizing.
+  box(768,1152,270,270,'#fff');
+  gameQr.forEach((row,y)=>[...row].forEach((bit,x)=>{
+    if(bit==='1')box(792+6*x,1176+6*y,6,6,'#000');
+  }));
+  return new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
+}
+let currentImage;
+async function shareGame(downloadOnly=false){
+  const status=$('shareStatus');
+  status.textContent='';
+  const blob=await currentImage;
+  if(!status.isConnected || !$('result').open)return;
+  if(!downloadOnly && navigator.share){
+    const payload={title:document.title,text:tr('challenge'),url:gameUrl};
+    try{
+      if(blob && navigator.canShare && window.File){
+        const files=[new File([blob],'stew-menu.png',{type:'image/png'})];
+        if(navigator.canShare({...payload,files}))payload.files=files;
+      }
+    }catch{} // Some embedded browsers only accept links.
+    try{
+      await navigator.share(payload);
+      return;
+    }catch(error){if(error.name==='AbortError')return}
+  }
+  if(downloadOnly && blob){
+    const link=document.createElement('a');
+    link.href=URL.createObjectURL(blob);
+    link.download='stew-menu.png';
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(()=>URL.revokeObjectURL(link.href),60000);
+    return;
+  }
+  try{
+    await navigator.clipboard.writeText(gameUrl);
+    status.textContent=tr('copied');
+  }catch{
+    status.textContent=tr('copyLink')+' '+gameUrl;
+  }
+}
+function showResult(newBest){
+  const dialog=$('result');
+  const score=n=>n.toLocaleString(language);
+  const note=dirty?tr('unranked'):newBest?tr('newBest'):tr('record')+score(best);
+  dialog.innerHTML=`
+    <div class="recap" tabindex="0">
+    <button class="exit" autofocus aria-label="${tr('close')}" onclick="this.closest('dialog').close()">×</button>
+    <div aria-hidden="true" style="font-size:38px">${newBest?'🏆':'🍽️'}</div>
+    <h2 id="resultTitle">${tr('complete')}</h2>
+    <div class="finalScore" id="finalScore">${score(total())} <span>${tr('pts')}</span></div>
+    <p>${note}</p>
+    <button onclick="shareGame(true)">↓ ${tr('saveMenu')}</button>
+    <div class="scores">${join(past,(e,i)=>`<div><small>${tr('round',{round:i+1})}</small><b>${score(e.total)}</b></div>`)}</div>
+    ${join(past,(e,i)=>`<section>
+      <h3 class="row"><span>${tr('round',{round:i+1})}</span><span>${score(e.total)} ${tr('pts')}</span></h3>
+      ${join(e.ds,(d,j)=>`<div class="recipe">
+        <div class="row"><b>${N[j]} · ${dishName(d)}</b><b>${score(d.p)} ${tr('pts')}</b></div>
+        <p>${d.cards.map(c=>F[c.id]).join(' · ')}</p>
+        ${tags(d.v)} ${tr('intensity')}${d.h}
+        ${hasWarning(d)?`<p><small>${warnings(d)}</small></p>`:''}
+      </div>`)}
+      <b>${tr('variety')}${e.b}</b>
+    </section>`)}
+    </div>
+    <div class="shareStatus" id="shareStatus" role="status"></div>
+    <div class="moves">
+      <button onclick="shareGame()">${tr('share')}</button>
+      <button class="primary" onclick="this.closest('dialog').close();start()">${tr('again')}</button>
+    </div>`;
+  dialog.showModal();
+  currentImage=menuImage().catch(()=>null);
+}
 function total(){return fmt(sum(past.map(e=>e.total)))}
-function historyView(){return '<div class="panel"><h2>'+ (past.length===3?'三席完成':'已提交 '+past.length+' 轮')+' · '+total()+' 分</h2><p>'+past.map(e=>e.total).join(' + ')+'</p><small>'+(dirty?'调参局不计入历史最高':'历史最高 '+best)+'</small></div>'+join(past,(e,i)=>'<details open><summary>第 '+(i+1)+' 轮</summary>'+report(e)+'</details>')}
+function historyView(){return '<div class="panel"><h2>'+ (past.length===3?tr('complete'):tr('submitted',{count:past.length}))+' · '+total()+' '+tr('pts')+'</h2><p>'+past.map(e=>e.total).join(' + ')+'</p><small>'+(dirty?tr('unranked'):tr('record')+best)+'</small></div>'+join(past,(e,i)=>'<details open><summary>'+tr('round',{round:(i+1)})+'</summary>'+report(e)+'</details>')}
 function fx(){return join(cfg.fx,(r,i)=>join(r,(n,j)=>n?tag(i,T[i]+' → '+T[j]+' '+(n>0?'+':'')+n)+' ':''))}
-function render(){let e=calc(),done=past.length===3;
-$('nav').innerHTML=join(['料理台','菜单记录','数值平衡','规则'],(t,i)=>btn(t,'page='+i+';render();scrollTo(0,0)',page===i?'on':''));
+function render(){clearNotice();let e=calc(),done=past.length===3;
+$('nav').innerHTML=join([tr('kitchen'),tr('history'),tr('settings'),tr('rules')],(t,i)=>btn(t,'page='+i+';render();scrollTo(0,0)',page===i?'on':''));
 $('foot').hidden=page!==0;
-$('foot').innerHTML='<div><small>累计</small> <b>'+total()+'</b></div>'+(done?btn('再来一局','start()'):'<div><small>本轮预估</small> <b>'+e.total+'</b></div>'+btn(past.length===2?'上菜结算':'确认上菜','serve()','',!e.ds.every(d=>d.ready)));
+$('foot').innerHTML='<div><small>'+tr('total')+'</small> <b>'+total()+'</b></div>'+(done?btn(tr('again'),'start()'):'<div><small>'+tr('estimate')+'</small> <b>'+e.total+'</b></div>'+btn(past.length===2?tr('finish'):tr('serve'),'serve()','',!e.ds.every(d=>d.ready)));
 if(page===2){settings();return}
 if(page===1||done&&!page){$('app').innerHTML=historyView();return}
-if(page===3){let [l,s,b,r,n]=cfg.score,[g,m,t,p]=cfg.requirements;$('app').innerHTML='<article><h2>三轮，九道菜</h2>每轮各做前菜、主菜、甜点，每道使用 2–3 张牌。确认后锁定，剩余牌保留，前两轮结束各补 '+draw+' 张。三轮累计得分。<h2>评分</h2>唯一最高正数为主味，得 '+l+' 分。并列无主味，基础分 '+n+'。低于最高值的非零辅味每种 +'+s+'。每轮每种不同主味 +'+b+'。<p>相邻主味相同，后一道扣 '+r+'%。主菜总强度低于前菜 + '+g+'，扣 '+m+'%。甜点甜度低于 '+t+'，扣 '+p+'%。惩罚相乘，多样性单独加分。</p><h2>五味交互</h2>'+fx()+'<p>两味同时存在时同步结算一次，最低为零。总强度为结算后五味之和。</p></article>';return}
-$('app').innerHTML='<div class="row"><b>第 '+(past.length+1)+' / 3 轮</b><small>牌库 '+deck.length+' · 最高 '+best+' · 多样性 +'+e.b+'</small></div><div class="heads"><div class="selector">'+join(e.ds,(d,i)=>btn(N[i]+' '+d.p+'分<small>'+d.name+' · '+d.cards.length+'/3'+(d.why.length?' ⚠':'')+'</small>','sel='+i+';render()',sel===i?'chosen':''))+'</div><div class="plates">'+join(e.ds,(d,i)=>plate(d,i,e))+'</div></div><div class="row"><h2>食材篮 <small>'+ (hand.length-e.used)+' / '+hand.length+'</small></h2><small>'+(menu[sel].length===3?'已满，请切换菜品':'加入'+N[sel])+(past.length<2?' · 下轮 '+(hand.length-e.used+draw)+' 张':'')+'</small></div><div class="row filters">'+join(['全部',...T],(t,i)=>btn(t,'filter='+(i-1)+';render()',filter===i-1?'primary':''))+'</div><div class="tray">'+(join(hand.filter(c=>filter<0||cfg.food[c.id][filter]),c=>{let pos=menu.findIndex(d=>d.includes(c)),f=Array.from(F[c.id]);return btn((fresh.includes(c)?'<span class="new">新</span>':'')+'<span class="emoji">'+f.shift()+'</span><b>'+f.join('')+'</b>'+tags(cfg.food[c.id])+(pos>=0?'<small style="display:block">'+N[pos]+'</small>':''),'pick('+c.u+')','food',pos>=0||menu[sel].length===3)})||'无匹配食材')+'</div><details><summary>味觉交互</summary>'+fx()+'</details>'}
+if(page===3){let [l,s,b,r,n]=cfg.score,[g,m,t,p]=cfg.requirements;$('app').innerHTML='<article><h2>'+tr('rulesTitle')+'</h2>'+tr('rulesPlay',{draw})+'<h2>'+tr('scoreTitle')+'</h2>'+tr('rulesScore',{lead:l,none:n,sub:s,bonus:b})+'<p>'+tr('rulesPenalty',{repeat:r,gap:g,main:m,sweet:t,dessert:p})+'</p><h2>'+tr('fxTitle')+'</h2>'+fx()+'<p>'+tr('rulesFx')+'</p></article>';return}
+$('app').innerHTML='<div class="row"><b>'+tr('roundOf',{round:(past.length+1)})+'</b><small>'+tr('deck')+deck.length+tr('best')+best+tr('varietyShort')+e.b+'</small></div><div class="heads"><div class="selector">'+join(e.ds,(d,i)=>btn(N[i]+' '+d.p+' '+tr('pts')+'<small>'+dishName(d)+' · '+d.cards.length+'/3'+(hasWarning(d)?' ⚠':'')+'</small>','sel='+i+';render()',sel===i?'chosen':''))+'</div><div class="plates">'+join(e.ds,(d,i)=>plate(d,i,e))+'</div></div><div class="row"><h2>'+tr('basket')+'<small>'+ (hand.length-e.used)+' / '+hand.length+'</small></h2><small>'+(menu[sel].length===3?tr('full'):tr('addTo')+N[sel])+(past.length<2?tr('nextHand',{count:(hand.length-e.used+draw)}):'')+'</small></div><div class="row filters">'+join([tr('all'),...T],(t,i)=>btn(t,'filter='+(i-1)+';render()',filter===i-1?'primary':''))+'</div><div class="tray">'+(join(hand.filter(c=>filter<0||cfg.food[c.id][filter]),c=>{let pos=menu.findIndex(d=>d.includes(c)),duplicate=pos<0&&ingredientSlot(c)>=0,f=foodNames[c.id];return btn((fresh.includes(c)?'<span class="new">'+tr('new')+'</span>':'')+'<span class="emoji">'+icons[c.id]+'</span><b>'+f+'</b>'+tags(cfg.food[c.id])+(pos>=0?'<small style="display:block">'+N[pos]+'</small>':''),'pick('+c.u+')',duplicate?'food duplicate':'food',pos>=0||(!duplicate&&menu[sel].length===3))})||tr('noMatch'))+'</div><details><summary>'+tr('interactions')+'</summary>'+fx()+'</details>'}
 function edit(k,i,j=-1){let a=j<0?cfg[k]:cfg[k][i],b=j<0?i:j;return '<input type=number min="'+(k==='fx'?-10:0)+'" max="'+(j<0?100:10)+'" value="'+a[b]+'" onchange="update(this,\''+k+'\','+i+','+j+')">'}
-function save(){try{localStorage.ft3=JSON.stringify(cfg)}catch{}}
+function save(){try{localStorage.ft3=JSON.stringify({...cfg,ingredientIds})}catch{}}
 function update(el,k,i,j){let a=j<0?cfg[k]:cfg[k][i],b=j<0?i:j;if(el.value===''||!el.validity.valid){el.value=a[b];return}a[b]=Number(el.value);if(!['deal','copies'].includes(k))dirty=true;save();preview()}
-function preview(){$('preview').textContent=err()||'本轮 '+calc().total+' 分 · 牌库 '+sum(cfg.copies)+' 张'+(dirty?' · 调参局':'')}
-function settings(){$('app').innerHTML='<div class="flex">'+btn('恢复默认','resetSettings()')+btn('导出 JSON','downloadCfg()')+btn('导入 JSON','document.getElementById(\'file\').click()')+'</div><p id="preview"></p><small>发牌和数量下局生效，其余即时更新。已提交菜单不变。</small>'+join(['deal','requirements','score'],(k,i)=>'<details '+(i===1?'open':'')+'><summary>'+['发牌规则','菜品条件','评分权重'][i]+'</summary>'+join([['初始手牌','每轮补牌'],['主菜最低强度差','主菜扣分 %','最低甜度','甜点扣分 %'],['主味','每种辅味','每种不同主味','重复扣分 %','无主味基础分']][i],(t,j)=>'<label class="row">'+t+edit(k,j)+'</label>')+'</details>')+join(['fx','food'],k=>'<details><summary>'+(k==='fx'?'五味交互 · 行影响列':'食材属性与数量')+'</summary><div class="scroll"><table><tr><th>名称</th>'+join(T,t=>'<th>'+t+'</th>')+(k==='food'?'<th>数量</th>':'')+'</tr>'+join(cfg[k],(r,i)=>'<tr><th>'+(k==='food'?F[i]:T[i])+'</th>'+join(r,(_,j)=>'<td>'+(k==='fx'&&i===j?'—':edit(k,i,j))+'</td>')+(k==='food'?'<td>'+edit('copies',i)+'</td>':'')+'</tr>')+'</table></div></details>')+btn('按配置开始新局','restart()','primary');preview()}
-function resetSettings(){if(confirm('恢复默认参数？')){cfg=copy(D);dirty=true;save();render()}}
-function downloadCfg(){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(cfg,null,2)],{type:'application/json'}));a.download='five-tastes-v03.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
-$('file').onchange=async function(){try{let x=JSON.parse(await this.files[0].text());for(let k of ['requirements','copies','deal'])x[k]??=copy(D[k]);if(!check(x))throw Error();cfg=Object.fromEntries(Object.keys(D).map(k=>[k,x[k]]));dirty=true;save();render()}catch{alert('无法读取配置')}this.value=''}
+function preview(){$('preview').textContent=err()||tr('preview',{points:calc().total,count:sum(cfg.copies)})+(dirty?tr('tuning'):'')}
+function settings(){$('app').innerHTML='<div class="flex">'+btn(tr('reset'),'resetSettings()')+btn(tr('export'),'downloadCfg()')+btn(tr('exportDefaults'),'downloadCfg(true)')+btn(tr('import'),'document.getElementById(\'file\').click()')+'</div><p id="preview"></p><small>'+tr('settingsNote')+'</small>'+join(['deal','requirements','score'],(k,i)=>'<details '+(i===1?'open':'')+'><summary>'+[tr('deal'),tr('requirements'),tr('weights')][i]+'</summary>'+join([[tr('initial'),tr('draw')],[tr('gap'),tr('mainPenalty'),tr('minimum'),tr('dessertPenalty')],[tr('leading'),tr('secondary'),tr('distinct'),tr('repeatPenalty'),tr('tie')]][i],(t,j)=>'<label class="row">'+t+edit(k,j)+'</label>')+'</details>')+join(['fx','food'],k=>'<details><summary>'+(k==='fx'?tr('fxTable'):tr('foodTable'))+'</summary><div class="scroll"><table><tr><th>'+tr('name')+'</th>'+join(T,t=>'<th>'+t+'</th>')+(k==='food'?'<th>'+tr('quantity')+'</th>':'')+'</tr>'+join(cfg[k],(r,i)=>'<tr><th>'+(k==='food'?F[i]:T[i])+'</th>'+join(r,(_,j)=>'<td>'+(k==='fx'&&i===j?'—':edit(k,i,j))+'</td>')+(k==='food'?'<td>'+edit('copies',i)+'</td>':'')+'</tr>')+'</table></div></details>')+btn(tr('apply'),'restart()','primary');preview()}
+function resetSettings(){if(confirm(tr('resetPrompt'))){cfg=copy(gameDefaults);dirty=true;try{localStorage.removeItem('ft3')}catch{}render()}}
+function defaultFile(data){
+  const entries=ingredients.map(({id,name,icon},i)=>{
+    const fields={id,name,icon,copies:data.copies[i]};
+    flavorKeys.forEach((key,j)=>fields[key]=data.food[i][j]);
+    return '  { '+Object.entries(fields).map(([key,value])=>key+': '+JSON.stringify(value)).join(', ')+' }';
+  });
+  return [
+    '// Copy a row to add an ingredient. Give it a unique id and keep existing ids stable.',
+    '// The name is used until translated. Use copies: 0 to disable an ingredient.',
+    '// Flavor strengths: 0–10. Copies: 0–100. Edit values here or export from Settings.',
+    'const ingredients = [',
+    ...entries.map(row=>row+','),
+    '];',
+    '',
+    'const balance = {',
+    '  // Rows affect columns in this order: sweet, sour, salty, bitter, umami.',
+    '  fx: [',
+    ...data.fx.map(row=>'    '+JSON.stringify(row)+','),
+    '  ],',
+    '  // Lead, secondary, variety, repeat penalty %, no lead.',
+    '  score: '+JSON.stringify(data.score)+',',
+    '  // Intensity gap, main penalty %, sweetness, dessert penalty %.',
+    '  requirements: '+JSON.stringify(data.requirements)+',',
+    '  // Starting hand, cards drawn per round.',
+    '  deal: '+JSON.stringify(data.deal),
+    '};',''
+  ].join('\n');
+}
+function downloadCfg(asDefaults=false){
+  if(asDefaults && err()){alert(err());return}
+  const content=asDefaults?defaultFile(cfg):JSON.stringify({...cfg,ingredientIds},null,2);
+  const type=asDefaults?'text/javascript':'application/json';
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([content],{type}));
+  a.download=asDefaults?'game-data.js':'five-tastes-v03.json';
+  a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+}
+$('file').onchange=async function(){try{cfg=readConfig(JSON.parse(await this.files[0].text()));dirty=true;save();render()}catch{alert(tr('importError'))}this.value=''}
 const guide=$('guide');
 function dismiss(){guide.close();try{localStorage.ftGuide1='yes'}catch{}}
+let guideStep, guideExperiment;
 function lesson(i=0,on=false){
- const food=(id)=>'<div class="sample"><span>'+Array.from(F[id])[0]+'</span>'+Array.from(F[id]).slice(1).join('')+'</div>';
+ guideStep=i; guideExperiment=on;
+ const example=id=>ingredientIds.indexOf(originalIds[id]);
+ const food=(id)=>'<div class="sample"><span>'+icons[example(id)]+'</span>'+foodNames[example(id)]+'</div>';
  const dish=ids=>'<div class="pic">'+ids.map(food).join('<b>＋</b>')+'</div>';
  const bar=(t,v,m,color,txt='')=>'<div class="gbar"><span>'+t+'</span><div><div style="width:'+v/m*100+'%;background:'+color+'"></div></div><b>'+v+'</b></div>';
- const button=(id)=>btn((on?'− 移走':'＋ 加入')+F[id],'lesson('+i+','+!on+')','experiment');
+ const button=(id)=>btn((on?tr('removeDemo'):tr('addDemo'))+F[example(id)],'lesson('+i+','+!on+')','experiment');
  const status=(ok,s)=>'<div class="cond '+(ok?'':'bad')+'">'+(ok?'✓ ':'✕ ')+s+'</div>';
  const pages=[
- ['三轮做九道菜，争取最高分','每轮用手里的食材搭配一整套菜单。每道菜放 2–3 张牌，三轮得分相加。','<div class="pic">'+join([[10,1,6],[17,19,12],[15,5,9]],(a,j)=>'<div class="miniPlate"><div>'+a.map(k=>Array.from(F[k])[0]).join('')+'</div>'+N[j]+'</div>')+'</div><div class="cond">选前菜、主菜或甜点 → 点食材加入 → 点 × 取回</div>','三道菜都配好后点「确认上菜」。提交后锁定这一轮，剩余食材留到下一轮，再补 '+draw+' 张。'],
- ['让一种味道最突出','五味互动结算后，只有一种味道最高，它就是主味。看这盘南瓜西兰花，试着加入胡萝卜。',dish(on?[4,11,6]:[4,11])+bar('甜',on?5:3,6,C[0])+bar('苦',on?2:1,6,C[3])+bar('鲜',3,6,C[4])+status(on,on?'甜味领先，主味 2 分＋两种辅味 2 分':'甜、鲜并列，无主味。只有苦味得 1 分')+button(6),'其他低于主味、强度大于 0 的味道，各算一种辅味。没有主味也能上菜，但拿不到主味奖励。'],
- ['主菜比前菜更浓','把结算后的五味数值加起来，就是总强度。让主菜至少比前菜高 1 点，避免前菜抢了风头。',dish(on?[17,19,12]:[17,19])+bar('前菜',12,14,'#a1b99a')+bar('主菜',on?13:11,14,'#32664b')+status(on,on?'13 ＞ 12，达标！主菜得 4 分':'11 ＜ 12，主菜得分减半至 1.5 分')+button(12),'示例前菜是苹果、番茄和胡萝卜，总强度 12。也可以把前菜做清淡些，或点箭头交换菜品。'],
- ['甜点要有足够的甜味','甜味达到 3 就过关，酸味或苦味仍然可以做主味。给柠檬芝士加一份草莓试试。',dish(on?[15,5,9]:[5,9])+bar('甜',on?3:0,8,C[0])+bar('酸',on?7:6,8,C[1])+status(on,on?'甜味 3，达标！主味依然是酸，得 5 分':'甜味 0，低于 3，甜点得分减半')+button(15),'图中只比较甜和酸。甜味达标后，酸味更突出也不会被扣分。'],
- ['让三道菜各有特色','每种不同的主味额外加 1 分。相邻两道主味相同，后一道得分减半。','<div class="pic">'+join([0,4,1],(k,j)=>'<div class="miniPlate">'+N[j]+'<div style="background:'+C[k]+';color:white">'+T[k]+'</div>'+[5,4,5][j]+' 分</div>')+'</div><div class="cond">5 ＋ 4 ＋ 5 ＋ 3 种主味奖励 ＝ <b>17 分</b></div><p>鲜 → 鲜 → 甜　第二道扣 50%</p><p>鲜 → 甜 → 鲜　没有连续重复</p>','两项扣分会连续计算，减半两次剩 25%。分数不理想也能上菜，记得为下一轮留牌。']
+ [tr('introTitle'),tr('introText'),'<div class="pic">'+join([[10,1,6],[17,19,12],[15,5,9]],(a,j)=>'<div class="miniPlate"><div>'+a.map(k=>icons[example(k)]).join('')+'</div>'+N[j]+'</div>')+'</div><div class="cond">'+tr('guidePick')+'</div>',tr('guideServe',{draw})],
+ [tr('tasteTitle'),tr('tasteText'),dish(on?[4,11,6]:[4,11])+bar(T[0],on?5:3,6,C[0])+bar(T[3],on?2:1,6,C[3])+bar(T[4],3,6,C[4])+status(on,on?tr('tasteWin'):tr('tasteTie'))+button(6),tr('tasteTip')],
+ [tr('mainTitle'),tr('mainText'),dish(on?[17,19,12]:[17,19])+bar(N[0],12,14,'#a1b99a')+bar(N[1],on?13:11,14,'#32664b')+status(on,on?tr('mainWin'):tr('mainFail'))+button(12),tr('mainTip')],
+ [tr('dessertTitle'),tr('dessertText'),dish(on?[15,5,9]:[5,9])+bar(T[0],on?3:0,8,C[0])+bar(T[1],on?7:6,8,C[1])+status(on,on?tr('dessertWin'):tr('dessertFail'))+button(15),tr('dessertTip')],
+ [tr('varietyTitle'),tr('varietyText'),'<div class="pic">'+join([0,4,1],(k,j)=>'<div class="miniPlate">'+N[j]+'<div style="background:'+C[k]+';color:white">'+T[k]+'</div>'+[5,4,5][j]+' '+tr('pts')+'</div>')+'</div><div class="cond">'+tr('guideBonus')+'<b>'+tr('guideTotal')+'</b></div><p>'+tr('guideRepeat')+'</p><p>'+tr('guideVariety')+'</p>',tr('varietyTip')]
  ];
- let a=pages[i];guide.innerHTML='<div class="row"><small>玩法图解　'+(i+1)+' / 5</small>'+btn('关闭 ×','dismiss()')+'</div><div class="progress"><div style="width:'+20*(i+1)+'%"></div></div><h2>'+a[0]+'</h2><p>'+a[1]+'</p><div class="demo">'+a[2]+'</div><p>'+a[3]+'</p><small>示例使用默认数值，不消耗手牌。</small><div class="row moves">'+btn('上一步','lesson('+(i-1)+')','',!i)+btn(i===4?'返回料理台':'下一步 →',i===4?'dismiss();gotoGame()':'lesson('+(i+1)+')','primary')+'</div>';
+ let a=pages[i];guide.innerHTML='<div class="row"><small>'+tr('guide')+' '+(i+1)+' / 5</small>'+picker()+btn(tr('close'),'dismiss()')+'</div><div class="progress"><div style="width:'+20*(i+1)+'%"></div></div><h2>'+a[0]+'</h2><p>'+a[1]+'</p><div class="demo">'+a[2]+'</div><p>'+a[3]+'</p><small>'+tr('example')+'</small><div class="row moves">'+btn(tr('previous'),'lesson('+(i-1)+')','',!i)+btn(i===4?tr('toKitchen'):tr('next'),i===4?'dismiss();page=0;render();scrollTo(0,0)':'lesson('+(i+1)+')','primary')+'</div>';
  if(!guide.open)guide.showModal();guide.scrollTop=0
 }
-if(err())cfg=copy(D);start()
+localize(initialLanguage());
+if(err())cfg=copy(gameDefaults);start()
 let seen=false;try{seen=localStorage.ftGuide1==='yes'}catch{}if(!seen)lesson()
 
 </script></html>

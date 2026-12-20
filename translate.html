@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A Stew of Ideas · Translation editor</title>
+<style>
+*{box-sizing:border-box}
+body{margin:auto;max-width:1100px;padding:16px;background:#f4f2e9;color:#283e32;font:16px/1.5 system-ui,sans-serif}
+h1{font:700 26px Georgia,serif}
+header{position:sticky;top:0;background:#f4f2e9;padding:8px 0;display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+button,select,textarea,input{font:inherit;color:inherit;border:1px solid #aab8a9;border-radius:8px;background:#fffdf8;padding:8px}
+form:not([hidden]){width:100%;display:flex;align-items:end;flex-wrap:wrap;gap:8px}
+form label{display:block;padding:0;border:0}
+form input{display:block;max-width:100%}
+#error{color:#ae5238}
+button,select{cursor:pointer}
+#save{background:#254c38;color:white;margin-left:auto}
+label{display:grid;grid-template-columns:18% 38% 1fr;gap:12px;align-items:center;padding:10px;border-bottom:1px solid #d6d9ce;overflow-wrap:anywhere}
+textarea{width:100%;min-width:0;resize:vertical}
+textarea:invalid{border-color:#ae5238}
+code,small{font-size:14px}
+@media(max-width:680px){label{grid-template-columns:1fr;gap:4px}}
+</style>
+<h1>A Stew of Ideas · Translation editor</h1>
+<p>Compare the English text with your translation. Keep anything in braces, like <code>{draw}</code>. Blank translations use English. Leave English ingredient names blank to use the names in game-data.js. Changes stay in this tab until you download them.</p>
+<p>Replace <code>translations.js</code> beside <code>index.html</code> with the downloaded file, then reload the game and editor.</p>
+<header>
+  <select id="locale" aria-label="Language to edit"></select>
+  <button id="add" aria-controls="newLanguage" aria-expanded="false">+ Add language</button>
+  <button id="save">Download translations.js</button>
+  <small id="status" role="status"></small>
+  <form id="newLanguage" hidden>
+    <label>Language code<input id="code" placeholder="ja" size="10" required autocapitalize="off"></label>
+    <label>Display name<input id="displayName" placeholder="日本語" required></label>
+    <button type="submit">Create language</button>
+    <button type="reset">Cancel</button>
+    <small id="error" role="alert"></small>
+  </form>
+</header>
+<main id="rows"></main>
+<script src="game-data.js"></script>
+<script src="translations.js"></script>
+<script>
+const locale = document.querySelector('#locale');
+const rows = document.querySelector('#rows');
+const statusLine = document.querySelector('#status');
+const source = JSON.parse(JSON.stringify(translations.en));
+for(const item of ingredients)source['food_'+item.id]=item.name;
+const tokens = text => (text.match(/\{\w+\}/g) || []).sort().join(' ');
+let dirty = false;
+function markChanged() {
+  dirty = true;
+  statusLine.textContent = 'Unsaved changes';
+}
+window.onbeforeunload = event => {
+  if (dirty) {
+    event.preventDefault();
+    event.returnValue = '';
+  }
+};
+function render() {
+  const target = translations[locale.value];
+  rows.textContent = '';
+  function field(key, original, group, id) {
+    const row = document.createElement('label');
+    const name = document.createElement('code');
+    name.textContent = key;
+    const hint = document.createElement('span');
+    hint.textContent = original;
+    const input = document.createElement('textarea');
+    input.rows = Math.ceil(original.length / 36);
+    input.lang = locale.value;
+    input.value = group[id] || '';
+    input.oninput = () => {
+      group[id] = input.value;
+      if (key === 'language') locale.selectedOptions[0].text = input.value+' ('+locale.value+')';
+      markChanged();
+    };
+    row.append(name, hint, input);
+    rows.append(row);
+  }
+  for (const [key, value] of Object.entries(source)) {
+    if (Array.isArray(value)) {
+      if (!target[key]) target[key] = [];
+      value.forEach((item,i) => field(key+' '+(i+1),item,target[key],i));
+    } else field(key,value,target,key);
+  }
+}
+for (const [code,pack] of Object.entries(translations)) {
+  locale.add(new Option(pack.language+' ('+code+')',code));
+}
+locale.onchange = render;
+const form = document.querySelector('#newLanguage');
+const add = document.querySelector('#add');
+const error = document.querySelector('#error');
+add.onclick = () => {
+  form.hidden = false;
+  add.setAttribute('aria-expanded','true');
+  document.querySelector('#code').focus();
+};
+form.onreset = () => {
+  form.hidden = true;
+  add.setAttribute('aria-expanded','false');
+  error.textContent = '';
+};
+form.onsubmit = event => {
+  event.preventDefault();
+  const code = document.querySelector('#code').value.trim().replace(/^[A-Z]+/i, s => s.toLowerCase());
+  const language = document.querySelector('#displayName').value.trim();
+  if (!/^[a-z]{2,3}(-[a-z0-9]{2,8})*$/i.test(code) ||
+      Object.keys(translations).some(k => k.toLowerCase() === code.toLowerCase())) {
+    error.textContent = 'Choose a valid, unused language code.';
+    return;
+  }
+  if (!language || /<[a-z!/]/i.test(language)) {
+    error.textContent = 'Enter a display name in plain text.';
+    return;
+  }
+  translations[code] = {language};
+  locale.add(new Option(language+' ('+code+')',code));
+  locale.value = code;
+  form.reset();
+  markChanged();
+  render();
+  window.scrollTo(0,0);
+};
+document.querySelector('#save').onclick = () => {
+  for (const [code, pack] of Object.entries(translations)) {
+    for (const [key, original] of Object.entries(source)) {
+      const values = Array.isArray(original) ? original : [original];
+      for (const [i, reference] of values.entries()) {
+        const value = (Array.isArray(original) ? pack[key]?.[i] : pack[key]) || '';
+        if (!value.trim() && (code !== 'en' || key.startsWith('food_')) && key !== 'language') continue;
+        if (!value.trim() || tokens(reference) !== tokens(value) || /<[a-z!/]/i.test(value)) {
+          locale.value = code;
+          render();
+          const label = Array.isArray(original) ? key+' '+(i+1) : key;
+          const row = Array.from(rows.children).find(el => el.firstChild.textContent === label);
+          const input = row.querySelector('textarea');
+          input.scrollIntoView({block:'center'});
+          input.setCustomValidity('Use plain text and keep all placeholders from the original.');
+          input.addEventListener('input', () => input.setCustomValidity(''), {once:true});
+          input.reportValidity();
+          return;
+        }
+      }
+    }
+  }
+  const data = '// Edit with translate.html or change the text below. Keep placeholders and list order.\nconst translations = '+JSON.stringify(translations,null,2)+';\n';
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(new Blob([data],{type:'text/javascript;charset=utf-8'}));
+  link.download = 'translations.js';
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href),2000);
+  dirty = false;
+  statusLine.textContent = 'Replace the original file with your download.';
+};
+render();
+</script>
+</html>
